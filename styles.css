@@ -1,0 +1,215 @@
+/* Basket: pastel green look, matching mock-list.html */
+:root{
+  --bg:#eef8f0; --surface:#ffffff; --accent:#7cc79a; --accent-dark:#2f7a4f;
+  --needed:#dff3e5; --checked:#f1f4f2; --border:#cfe6d6; --text:#24352b; --dim:#6f8076;
+  --danger:#b4554a; --on-accent:#ffffff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%;
+  /* the phone rule: nothing can be highlighted, copied or zoomed, except what she types into (fields below) */
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
+  touch-action:pan-x pan-y}  /* scrolling only: no pinch zoom, no double-tap zoom */
+input,textarea,[contenteditable],[contenteditable] *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+body{min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit;touch-action:pan-x pan-y}
+/* 16px or more on every field so phones never zoom in when one is tapped */
+input,select,textarea{font-size:16px}
+button{cursor:pointer}
+input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:0;border-color:var(--accent)}
+#app{max-width:520px;margin:0 auto;padding:0 0 calc(96px + env(safe-area-inset-bottom))}
+.loading{padding:40px;text-align:center;color:var(--dim)}
+
+.hdr{padding:calc(16px + env(safe-area-inset-top)) 18px 10px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hdr h1{margin:0;font-size:1.4rem;color:var(--accent-dark)}
+.icon-btn{width:44px;height:44px;border-radius:12px;border:none;background:var(--surface);font-size:1.15rem;
+  box-shadow:0 1px 3px rgba(0,0,0,.08)}
+
+main{padding:0 18px}
+.add{background:var(--surface);border-radius:16px;padding:10px;box-shadow:0 1px 3px rgba(0,0,0,.06);margin:0 0 16px}
+.add-row,.add-more{display:flex;gap:8px}
+.add-more{margin-top:8px}
+.add input{flex:1 1 0;min-width:0;width:100%;border:1px solid var(--border);border-radius:10px;padding:11px 12px;background:#fff}
+.add-more input{padding:9px 10px}
+.add-more .qty{flex:0 0 76px}
+.aislebtn{flex:0 1 auto;min-width:0;max-width:40%;min-height:44px;display:inline-flex;align-items:center;gap:4px;padding:0 12px;border:1.5px dashed var(--border);border-radius:22px;
+  background:#fff;color:var(--accent-dark);font-size:.9rem;font-weight:600;white-space:nowrap}
+.aislebtn span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.aislebtn.on{border-style:solid;border-color:var(--accent);background:#c9ecd5}
+.hints:empty{display:none}
+.hints{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.hint{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;width:100%;text-align:left;border:1px solid var(--border);
+  border-radius:10px;background:var(--needed);padding:6px 12px}
+.hint .h-name{min-width:0;overflow-wrap:anywhere;font-weight:600}
+.hint small{font-weight:400;color:var(--dim)}
+.hint .h-do{flex:none;font-size:.85rem;font-weight:700;color:var(--accent-dark)}
+.hint.here{background:var(--checked)}
+.hint.here .h-do{color:var(--dim);font-weight:500}
+.plus{flex:none;width:48px;border:none;border-radius:10px;background:var(--accent);color:var(--on-accent);font-size:1.5rem;font-weight:700}
+
+.sec{font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin:4px 2px 8px}
+.item{display:flex;align-items:flex-start;gap:12px;background:var(--needed);border-radius:18px;padding:10px 6px 10px 12px}
+.check{flex:none;width:34px;height:34px;border-radius:50%;border:2px solid var(--accent-dark);background:transparent;
+  color:var(--accent-dark);font-size:1rem;display:flex;align-items:center;justify-content:center;padding:0}
+.body{flex:1;min-width:0;padding-top:5px;overflow-wrap:anywhere}
+.name{font-weight:600;font-size:1rem}
+.qty-tag{color:var(--accent-dark);font-weight:700}
+.notes{font-size:.82rem;color:var(--dim);font-style:italic;margin-top:2px}
+.del{flex:none;width:40px;height:40px;border:none;background:transparent;font-size:1rem;color:var(--danger);opacity:.75}
+.divider{display:flex;align-items:center;gap:8px;margin:16px 0 10px}
+.divider::before,.divider::after{content:"";flex:1;height:2px;background:var(--border)}
+.divider span{font-size:.75rem;color:var(--dim)}
+/* long-press to drag: no text selection, no copy menu */
+/* The whole row, its padding AND half the gap above and below it, is where a hold starts a drag: the 8 px gap between
+   rows is made of transparent border (background drawn only inside it), so there is no dead strip at a row's edges. */
+.item{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;border:4px solid transparent;border-left-width:0;border-right-width:0;background-clip:padding-box}
+.sec+.item,.cat+.item,.divider+.item{margin-top:-4px}
+/* the whole Needed row shows the grab hand (edges included); its buttons keep the pointing hand */
+#list .item:not(.done){cursor:grab}
+#list .item button{cursor:pointer}
+.item.dragging,body.is-dragging,body.is-dragging *{cursor:grabbing}
+.item.dragging{box-shadow:0 10px 26px rgba(0,0,0,.18);transform:scale(1.02);opacity:.95;pointer-events:none}
+.ph{border-radius:18px;border:4px solid transparent;border-left-width:0;border-right-width:0;background:var(--accent);background-clip:padding-box;opacity:.18}
+body.is-dragging{-webkit-user-select:none;user-select:none;cursor:grabbing}
+.item.done{background:var(--checked)}
+.item.done .check{background:var(--accent);border-color:var(--accent);color:var(--on-accent);opacity:.75}
+.item.done .name{text-decoration:line-through;color:var(--dim);font-weight:500}
+/* store tabs (G-7): swipe sideways, no scrollbar */
+.tabs{display:flex;align-items:center;gap:8px;padding:0 18px 12px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tabs::-webkit-scrollbar{display:none}
+/* edge fades: drawn over the row but never catch a tap (pointer-events:none) */
+.tabwrap{position:relative}
+.tabwrap::before,.tabwrap::after{content:"";position:absolute;top:0;bottom:12px;width:32px;pointer-events:none;opacity:0;z-index:1}
+.tabwrap::before{left:0;background:linear-gradient(to right,var(--bg),rgba(238,248,240,0))}
+.tabwrap::after{right:0;background:linear-gradient(to left,var(--bg),rgba(238,248,240,0))}
+.tabwrap.fade-l::before,.tabwrap.fade-r::after{opacity:1}
+.tab{flex:none;display:inline-flex;align-items:center;height:40px;border:1px solid var(--border);background:var(--surface);border-radius:20px;
+  padding:0 14px;font-size:.92rem;font-weight:600;line-height:1.3;white-space:nowrap;color:var(--text)}
+.tab .n{display:inline-block;min-width:20px;margin-left:6px;padding:1px 6px;border-radius:10px;background:var(--needed);font-size:.75rem;text-align:center}
+.tab.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.tab.on .n{background:rgba(255,255,255,.55);color:var(--text)}
+.tab.new{color:var(--dim);font-weight:400}
+.tab.on.st::after{content:"⋯";margin-left:6px;font-weight:700;opacity:.85}
+.say{margin:0 0 6px;color:var(--text)}
+.btn:disabled{opacity:.4}
+.cat{font-size:.88rem;font-weight:700;color:var(--accent-dark);margin:14px 2px 6px;display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}
+.cat::after{content:"";flex:1 0 24px;height:1px;background:var(--border)}
+.field[hidden]{display:none}
+/* category chip picker: one tap selects; the selected chip is filled pastel green, the rest outlined */
+.cpick{display:flex;flex-wrap:wrap;gap:8px}
+.pchip{display:inline-flex;align-items:center;gap:6px;min-height:44px;max-width:100%;padding:0 16px;border:1.5px solid var(--border);border-radius:22px;
+  background:#fff;color:var(--text);font-size:1rem;font-weight:600;line-height:1.2;text-align:left;overflow-wrap:anywhere}
+.pchip[aria-checked="true"]{background:#c9ecd5;border-color:var(--accent);color:var(--accent-dark)}
+.pchip[aria-checked="true"]::before{content:"✓";font-weight:800}
+.pchip:focus-visible{outline:2px solid var(--accent-dark);outline-offset:2px}
+.pchip.new{border-style:dashed;color:var(--accent-dark);font-weight:500}
+.pchip.add{background:var(--accent);border-color:var(--accent);color:var(--on-accent);flex:none}
+.pchip[hidden],.pnew[hidden]{display:none}
+.pnew{display:flex;gap:8px;flex:1 1 100%;min-width:0}
+.pnew input{flex:1 1 0;min-width:0;width:100%;min-height:44px;border:1px solid var(--border);border-radius:22px;padding:0 16px;background:#fff;font-size:16px}
+/* settings, import */
+.foot{display:flex;justify-content:center;margin-top:14px}
+.linkbtn{min-height:44px;border:none;background:transparent;color:var(--dim);font-size:.95rem;padding:0 14px}
+.btn.row{display:flex;align-items:center;justify-content:flex-start;gap:8px;width:100%;min-height:48px;text-align:left}
+.btn.soft{display:block;width:100%;margin-top:10px;background:var(--surface);border:1px dashed var(--accent);color:var(--accent-dark)}
+.filebtn{position:relative;cursor:pointer}
+.filebtn input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.field textarea{width:100%;min-width:0;border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:#fff;resize:vertical}
+.say.small{font-size:.85rem;color:var(--dim);margin-top:10px}
+.sum{margin:0 0 8px;padding-left:20px;line-height:1.6}
+/* recipes */
+.recipes{width:100%;margin-top:18px;min-height:48px;border:1px dashed var(--border);background:transparent;border-radius:14px;padding:12px;font-size:1rem;color:var(--accent-dark);font-weight:600}
+.rrow{display:flex;align-items:center;gap:4px;background:var(--needed);border-radius:12px;padding:4px}
+.r-open{flex:1;min-width:0;min-height:44px;border:none;background:transparent;text-align:left;font-size:1rem;font-weight:600;padding:0 8px;overflow-wrap:anywhere}
+.r-open small{font-weight:400;color:var(--dim)}
+.ings{display:flex;flex-direction:column;gap:0}
+.ing{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab;border:3px solid transparent;border-left-width:0;border-right-width:0;background-clip:padding-box}
+.ing.dragging{box-shadow:0 10px 26px rgba(0,0,0,.18);opacity:.95;pointer-events:none}
+.ing .i-qty{cursor:text;-webkit-user-select:text;user-select:text}
+.vlist{display:flex;flex-direction:column;gap:0;max-height:50vh;overflow-y:auto}
+/* the gap between rows is transparent row border, so the whole row (edges included) starts a drag */
+.vrow{display:flex;align-items:center;gap:4px;background:var(--needed);border-radius:15px;padding:6px 12px 6px 2px;border:3px solid transparent;border-left-width:0;border-right-width:0;background-clip:padding-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab}
+.vrow.dragging{box-shadow:0 10px 26px rgba(0,0,0,.18);opacity:.95;pointer-events:none}
+.v-body{flex:1;min-width:0}
+.vrow.none{background:var(--surface);box-shadow:inset 0 0 0 1px var(--border)}
+.v-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.v-name{min-width:0;font-weight:600;overflow-wrap:anywhere}
+.v-tag{flex:none;font-size:.78rem;font-weight:700;color:var(--accent-dark)}
+.vrow.got .v-name{text-decoration:line-through;color:var(--dim)}
+.vrow.nothere .v-tag{color:var(--dim);font-weight:500}
+.ing{display:flex;align-items:center;gap:8px;background:var(--needed);border-radius:12px;padding:4px 4px 4px 6px}
+.ing.flash{outline:2px solid var(--accent-dark)}
+.ing .i-name{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.i-qty{flex:0 0 76px;min-width:0;width:76px;min-height:40px;border:1px solid var(--border);border-radius:10px;padding:0 10px;background:#fff}
+.ingadd{margin-top:10px}
+.ingadd input{min-height:44px;border:1px solid var(--border);border-radius:10px;padding:0 12px;background:#fff}
+.ingadd #ri_name{flex:1 1 0;min-width:0;width:100%}
+.hbtns{display:flex;gap:8px;align-items:center}
+.icon-btn[aria-pressed="true"],.hb[aria-pressed="true"]{background:#c9ecd5}
+.hb{flex:none;width:56px;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:none;border-radius:12px;
+  background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.08);padding:0}
+.hb i{font-style:normal;font-size:1.15rem;line-height:1.1}
+.hb span{font-size:.68rem;font-weight:600;color:var(--accent-dark);line-height:1.1}
+.hbtns{flex:none}
+/* four header buttons (Search, Recipes, Aisles, Settings) on one line down to 320 px */
+@media (max-width:419px){.hdr{padding-left:14px;padding-right:14px;gap:6px}.hdr h1{font-size:1.15rem;white-space:nowrap}.hb{width:50px}.hb span{font-size:.62rem}.hbtns{gap:5px}}
+/* below 360 px the word "Basket" gives way to the basket icon alone (still read out by screen readers) */
+@media (max-width:359px){.hdr .word{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.hb{width:52px}}
+.search{display:flex;gap:8px;padding:0 18px 12px}
+.search input::-webkit-search-cancel-button{display:none} /* one ✕ only: the app's own close button */
+.search input{flex:1 1 0;min-width:0;width:100%;min-height:44px;border:1px solid var(--border);border-radius:12px;padding:0 14px;background:#fff}
+.icon-btn.lbl{width:auto;padding:0 12px;display:inline-flex;align-items:center;gap:6px;font-size:1rem}
+.icon-btn.lbl span{font-size:.9rem;font-weight:600;color:var(--accent-dark)}
+.alist{display:flex;flex-direction:column;gap:6px}
+.alist.aisles,.alist.rlist{gap:0}
+.rrow{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab;border:3px solid transparent;border-left-width:0;border-right-width:0;background-clip:padding-box}
+.rrow.dragging{box-shadow:0 10px 26px rgba(0,0,0,.18);opacity:.95;pointer-events:none}
+.rrow .r-open{cursor:grab}
+.arow{display:flex;align-items:center;gap:4px;background:var(--needed);border-radius:15px;padding:4px;border:3px solid transparent;border-left-width:0;border-right-width:0;background-clip:padding-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab}
+.arow.dragging{box-shadow:0 10px 26px rgba(0,0,0,.18);opacity:.95;pointer-events:none}
+.abtn.handle{background:transparent;color:var(--dim);font-size:1.2rem;cursor:grab}
+.abtn.handle:focus-visible{outline:2px solid var(--accent-dark)}
+.alist .ph{margin-bottom:0}
+.a-name{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.a-name small{font-weight:400;color:var(--dim)}
+.abtn{flex:none;width:40px;height:40px;border:none;border-radius:10px;background:var(--surface);font-size:1rem}
+.abtn:disabled{opacity:.35}
+.cin{flex:1 1 0;min-width:0;width:100%;border:1px solid var(--border);border-radius:10px;padding:11px 12px;background:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.chip{font-size:.72rem;font-weight:600;color:var(--accent-dark);background:#fff;border:1px solid var(--border);border-radius:10px;padding:1px 8px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item.done .chip{opacity:.6}
+.empty{color:var(--dim);font-style:italic;font-size:.9rem;padding:8px 2px}
+
+/* popups: a centred dialog on a dimmed backdrop, at most ~85% of the visible screen, scrolling inside.
+   --vvh / --vvt follow the visual viewport (ui.js fitSheet), so when the phone keyboard opens the dialog
+   shrinks into the space above it and the focused field stays in view. */
+.sheet-bg{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100dvh);background:rgba(20,40,28,.38);z-index:50;
+  display:flex;align-items:center;justify-content:center;padding:12px}
+.sheet-bg[hidden]{display:none}
+.sheet{width:100%;max-width:520px;max-height:85vh;max-height:min(85dvh, calc(var(--vvh,100dvh) - 24px));overflow-y:auto;overscroll-behavior:contain;
+  background:var(--surface);border-radius:20px;padding:18px;box-shadow:0 12px 40px rgba(0,0,0,.2)}
+.sheet h2{margin:0 0 12px;font-size:1.15rem;color:var(--accent-dark)}
+.field{display:block;margin-bottom:10px}
+.field>span{display:block;font-size:.8rem;color:var(--dim);margin-bottom:4px}
+.field input,.field select{width:100%;min-width:0;border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:#fff}
+.btns{display:flex;gap:8px;margin-top:14px}
+.btn{flex:1;border:none;border-radius:12px;padding:12px;font-size:1rem;font-weight:600;background:var(--checked);color:var(--text)}
+.btn.pri{background:var(--accent);color:var(--on-accent)}
+.btn.danger{background:#f6dedb;color:var(--danger)}
+.add-more .field.qty{flex:0 0 90px;min-width:0}
+.ticks{border:none;padding:0;margin:4px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.ticks legend{font-size:.8rem;color:var(--dim);margin-bottom:6px;padding:0}
+.tick{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 10px;border:1px solid var(--border);border-radius:22px;background:#fff;max-width:100%}
+.tick input{width:22px;height:22px;margin:0;accent-color:var(--accent-dark);flex:none}
+.tick span{min-width:0;overflow-wrap:anywhere}
+.prob{color:var(--danger);font-size:.85rem;min-height:1em;margin:4px 0 0}
+
+/* undo toast */
+#toasts{position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;justify-content:center;z-index:60;pointer-events:none;padding:0 12px}
+/* while a popup is open the toast moves to the top, so it never covers the popup's buttons */
+body.sheet-open #toasts{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
+.toast{pointer-events:auto;max-width:100%;background:var(--text);color:#fff;border-radius:24px;padding:10px 10px 10px 18px;
+  display:flex;align-items:center;gap:12px;font-size:.92rem;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.toast .t-msg{min-width:0;overflow-wrap:anywhere}
+.toast button{flex:none;border:none;border-radius:16px;padding:7px 14px;background:var(--accent);color:var(--on-accent);font-weight:700}
+.toast.plain{padding-right:18px}

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Basket app icon: a pastel green tile with a basket. Everything sits inside the middle 80%, so it also works as a maskable icon. -->
+  <rect width="512" height="512" fill="#cdeed8"/>
+  <circle cx="256" cy="256" r="196" fill="#e6f7ec"/>
+  <!-- handle -->
+  <path d="M168 238 C168 150 344 150 344 238" fill="none" stroke="#2f7a4f" stroke-width="26" stroke-linecap="round"/>
+  <!-- a leaf peeking out -->
+  <path d="M300 230 C300 186 336 168 362 172 C364 204 340 232 300 230 Z" fill="#7cc79a"/>
+  <path d="M302 228 C318 210 334 196 352 184" fill="none" stroke="#2f7a4f" stroke-width="6" stroke-linecap="round"/>
+  <!-- rim -->
+  <rect x="120" y="226" width="272" height="40" rx="20" fill="#2f7a4f"/>
+  <!-- body -->
+  <path d="M140 266 L372 266 L346 374 Q342 390 326 390 L186 390 Q170 390 166 374 Z" fill="#7cc79a"/>
+  <g stroke="#2f7a4f" stroke-width="10" stroke-linecap="round" opacity=".75">
+    <line x1="200" y1="282" x2="210" y2="376"/>
+    <line x1="256" y1="282" x2="256" y2="376"/>
+    <line x1="312" y1="282" x2="302" y2="376"/>
+    <line x1="152" y1="318" x2="360" y2="318"/>
+  </g>
+</svg>
