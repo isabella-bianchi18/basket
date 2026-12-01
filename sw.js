@@ -10,6 +10,7 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
+  // only Basket's own old caches: on GitHub Pages other apps (the tracker) share this origin and keep theirs
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('basket-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {

@@ -228,7 +228,7 @@
     t.innerHTML = '<div class="toast' + (undo ? '' : ' plain') + '"><span class="t-msg">' + esc(msg) + '</span>' + (undo ? '<button type="button" data-undo>Undo</button>' : '') + '</div>';
     const b = t.querySelector('[data-undo]');
     if (b) b.addEventListener('click', () => { clearTimeout(toastTimer); t.innerHTML = ''; undo(); });
-    toastTimer = setTimeout(() => { t.innerHTML = ''; }, 5000);
+    toastTimer = setTimeout(() => { t.innerHTML = ''; }, C.UNDO_MS);
   }
 
   // ---------- popup sheet ----------
@@ -413,8 +413,10 @@
     if (focusRid) { const h = document.querySelector('#sheet .rrow[data-rid="' + focusRid + '"] [data-rhandle]'); if (h) h.focus(); }
   }
   // G-42/G-43: a recipe's ingredients with their status in this tab, and "Add all" to this tab.
-  function viewRecipe(id) {
+  // keep = redraw of the same visit (after a +, a drag or an Undo): the lines added with + are still remembered
+  function viewRecipe(id, keep) {
     const r = C.recipeById(S.db, id); if (!r) return;
+    if (!keep || S.viewing !== id) S.plusAdded = [];
     const store = C.storeById(S.db, S.db.meta.tab);
     const tagText = { in: 'in list', got: '✓ got it', nothere: store ? 'in list · not at ' + store.name : '', none: '' };
     // hold a row and drag it to reorder the ingredients (or ↑ / ↓ on its ⠿ handle); saved at once, and Add all follows it
@@ -422,7 +424,11 @@
       '<button type="button" class="abtn handle" data-vhandle aria-label="Move ' + esc(s.name) + ': drag, or use the up and down arrow keys">⠿</button><div class="v-body"><div class="v-top"><span class="v-name">' +
       (s.qty ? '<span class="qty-tag">' + esc(s.qty) + '</span> ' : '') + esc(s.name) + '</span>' +
       (tagText[s.state] ? '<span class="v-tag">' + esc(tagText[s.state]) + '</span>' : '') + '</div>' +
-      (s.notes ? '<div class="notes">' + esc(s.notes) + '</div>' : '') + '</div></div>').join('');
+      (s.notes ? '<div class="notes">' + esc(s.notes) + '</div>' : '') + '</div>' +
+      // Build 4: "+" adds just this line (Add all's rules); once it's in the list here it shows a muted ✓ instead
+      (s.state === 'in' ? '<button type="button" class="abtn vadd on" disabled aria-label="' + esc(s.name) + ' is on the list">✓</button>'
+        : '<button type="button" class="abtn vadd" data-vadd="' + i + '" aria-label="Add ' + esc(s.name) + ' to list' + (store ? ' at ' + esc(store.name) : '') + '">+</button>') +
+      '</div>').join('');
     S.viewing = id;
     openSheet('<h2>🍳 ' + esc(r.name) + '</h2><div class="vlist">' + rows + '</div>' +
       '<div class="btns"><button class="btn pri" type="button" data-addall>🛒 Add all' + (store ? ' to ' + esc(store.name) : '') + '</button></div>' +
@@ -518,10 +524,10 @@
         const h = document.querySelector('#sheet .ing[data-i="' + j + '"] [data-ihandle]'); if (h) h.focus();
       } },
     view: { cls: 'vrow', key: 'i', handle: '[data-vhandle]',
-      drop: (i, to) => { if (to) moveViewIng(i, to.before != null ? +to.before : +to.after + 1); viewRecipe(S.viewing); },
+      drop: (i, to) => { if (to) moveViewIng(i, to.before != null ? +to.before : +to.after + 1); viewRecipe(S.viewing, true); },
       step: (i, dir) => {
         const r = C.recipeById(S.db, S.viewing), j = +i + dir; if (!r || j < 0 || j >= r.ings.length) return;
-        moveViewIng(i, dir > 0 ? j + 1 : j); viewRecipe(S.viewing);
+        moveViewIng(i, dir > 0 ? j + 1 : j); viewRecipe(S.viewing, true);
         const h = document.querySelector('#sheet .vrow[data-i="' + j + '"] [data-vhandle]'); if (h) h.focus();
       } }
   };
@@ -674,13 +680,9 @@
   document.addEventListener('click', e => {
     const ck = e.target.closest('[data-ck]');
     if (ck) {
-      const id = ck.closest('.item').dataset.id, it = C.find(S.db, id); if (!it) return;
-      // DECISION 14:07: ticking clears the qty; unticking it straight away (within 10 s) puts it back
-      const was = { id, qty: it.qty, at: Date.now() }, on = !it.checked, last = S.lastTick;
-      if (!C.setChecked(S.db, id, on)) return;
-      if (on) S.lastTick = was;
-      else { if (last && last.id === id && Date.now() - last.at < 10000 && !it.qty) it.qty = last.qty; S.lastTick = null; }
-      commit(); return;
+      // DECISION 14:07: ticking clears the qty; unticking it within the toast's few seconds puts it back
+      const t = C.toggleChecked(S.db, ck.closest('.item').dataset.id, S.lastTick, Date.now());
+      S.lastTick = t.last; if (t.changed) commit(); return;
     }
     if (e.target.closest('[data-aisles]')) { openAisles(); return; }
     if (e.target.closest('[data-recipes]')) { S.rd = null; openRecipes(); return; }
@@ -710,9 +712,23 @@
     if (ro) { viewRecipe(ro.dataset.ropen); return; }
     const re = e.target.closest('[data-redit]');
     if (re) { editRecipe(re.dataset.redit); return; }
+    const va = e.target.closest('[data-vadd]');
+    if (va) {
+      const before = JSON.stringify(S.db.items), rid = S.viewing, i = va.dataset.vadd;
+      const n = C.addOne(S.db, rid, i, S.db.meta.tab); if (!n) return;
+      const name = C.recipeById(S.db, rid).ings[+i].name;
+      if (n.how !== 'in') S.plusAdded.push(name); // Add all skips it for the rest of this visit
+      commit(); viewRecipe(rid, true);
+      const h = document.querySelector('#sheet .vrow[data-i="' + i + '"] [data-vhandle]'); if (h) h.focus(); // the + is now a disabled ✓
+      if (n.how !== 'in') toast(n.message, () => {
+        S.db.items = JSON.parse(before); S.plusAdded = S.plusAdded.filter(x => x !== name); commit();
+        if (S.viewing === rid && $('sheet').querySelector('[data-addall]')) viewRecipe(rid, true);
+      });
+      return;
+    }
     if (e.target.closest('[data-addall]')) {
       const before = JSON.stringify(S.db.items); // Undo puts the whole list back: new items, ticks, store tags and qtys
-      const n = C.addAll(S.db, S.viewing, S.db.meta.tab);
+      const n = C.addAll(S.db, S.viewing, S.db.meta.tab, S.plusAdded);
       if (n) { closeSheet(); commit(); toast(n.message, () => { S.db.items = JSON.parse(before); commit(); }); }
       return;
     }

@@ -132,6 +132,9 @@ body.is-dragging{-webkit-user-select:none;user-select:none;cursor:grabbing}
 .vrow.dragging{box-shadow:0 10px 26px rgba(0,0,0,.18);opacity:.95;pointer-events:none}
 .v-body{flex:1;min-width:0}
 .vrow.none{background:var(--surface);box-shadow:inset 0 0 0 1px var(--border)}
+.vrow{padding-right:4px}
+.abtn.vadd{flex:none;width:44px;height:44px;border-radius:12px;font-size:1.3rem;font-weight:700;color:var(--accent-dark);background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--accent-dark);cursor:pointer}
+.abtn.vadd.on{color:var(--dim);box-shadow:none;background:transparent;font-size:1.05rem;cursor:default;opacity:.7}
 .v-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .v-name{min-width:0;font-weight:600;overflow-wrap:anywhere}
 .v-tag{flex:none;font-size:.78rem;font-weight:700;color:var(--accent-dark)}

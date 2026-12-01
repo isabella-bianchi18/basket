@@ -83,6 +83,19 @@
     return true;
   }
 
+  // How long a toast (and its Undo) stays up, and the window for taking back a mistaken tick.
+  const UNDO_MS = 5000;
+  // DECISION 14:07: a tap on the tick circle. Ticking off clears the qty; unticking the same item within UNDO_MS
+  // puts it back. `last` is what the previous tick remembered (kept by the screen, not saved); returns the new one.
+  function toggleChecked(db, id, last, now) {
+    const it = find(db, id); if (!it) return { changed: false, last };
+    const was = { id, qty: it.qty, at: now };
+    if (!setChecked(db, id, !it.checked)) return { changed: false, last };
+    if (it.checked) return { changed: true, last: was };
+    if (last && last.id === id && now - last.at < UNDO_MS && !it.qty) it.qty = last.qty;
+    return { changed: true, last: null };
+  }
+
   // G-25: the edit popup. An empty name can't be saved (returns false and changes nothing).
   function updateItem(db, id, f) {
     const it = find(db, id), name = clean(f && f.name);
@@ -369,24 +382,43 @@
     }
     return have + ' + ' + add;
   }
-  function addAll(db, id, tab) {
-    const r = recipeById(db, id); if (!r) return null;
+  // One ingredient onto the list, by the Add all rules: missing → a new item with the recipe's qty, tagged with the
+  // tab's store; checked off → back, tagged, with the recipe's qty; needed → tagged, qtys merged. Counts go into n.
+  function addIng(db, g, tab, n) {
+    const it = itemForName(db, g.name), tag = x => tagStore(db, x, tab);
+    if (!it) { addItem(db, { name: g.name, qty: g.qty, tab }); n.added++; return 'added'; }
+    if (it.checked) { tag(it); setChecked(db, it.id, false); if (clean(g.qty)) it.qty = clean(g.qty); n.back++; return 'back'; }
+    tag(it); n.already++;
+    const q = mergeQty(it.qty, g.qty);
+    if (q !== it.qty) { n.changed.unshift(it.name + ' ' + (it.qty || 'no qty') + ' → ' + q); it.qty = q; }
+    return 'already';
+  }
+  // Build 4: the "+" on one ingredient line. Same rules as Add all for that one line. A line already in the
+  // list in this tab ("in") is left alone, so a second tap never adds it twice or doubles its qty.
+  function addOne(db, id, i, tab) {
+    const r = recipeById(db, id), g = r && r.ings[+i]; if (!g) return null;
+    const st = recipeStatus(db, id, tab)[+i];
+    if (st && st.state === 'in') return { added: 0, back: 0, already: 1, changed: [], how: 'in', message: g.name + ' is already on the list' };
     const n = { added: 0, back: 0, already: 0, changed: [] };
-    const tag = it => tagStore(db, it, tab);
+    n.how = addIng(db, g, tab, n);
+    const it = itemForName(db, g.name), shown = (it.qty ? it.qty + ' ' : '') + it.name;
+    n.message = n.how === 'added' ? '🛒 Added ' + shown : n.how === 'back' ? '🛒 Brought back ' + shown
+      : '🛒 ' + it.name + ' added to this store' + (n.changed.length ? '. ' + n.changed.join(', ') : '');
+    return n;
+  }
+  // `skip`: names of lines she just added with their own "+" in this visit to the recipe (Isabella, Build 4).
+  // Add all leaves those alone, so a line added with + isn't added again or its qty doubled.
+  function addAll(db, id, tab, skip) {
+    const r = recipeById(db, id); if (!r) return null;
+    const n = { added: 0, back: 0, already: 0, skipped: 0, changed: [] }, sk = (skip || []).map(norm);
     r.ings.slice().reverse().forEach(g => { // reversed, so they end up at the top in recipe order
-      const it = itemForName(db, g.name);
-      if (!it) { addItem(db, { name: g.name, qty: g.qty, tab }); n.added++; }
-      else if (it.checked) { tag(it); setChecked(db, it.id, false); if (clean(g.qty)) it.qty = clean(g.qty); n.back++; }
-      else {
-        tag(it); n.already++;
-        const q = mergeQty(it.qty, g.qty);
-        if (q !== it.qty) { n.changed.unshift(it.name + ' ' + (it.qty || 'no qty') + ' → ' + q); it.qty = q; }
-      }
+      if (sk.indexOf(norm(g.name)) >= 0) n.skipped++; else addIng(db, g, tab, n);
     });
     const parts = [];
     if (n.added) parts.push('added ' + n.added);
     if (n.back) parts.push('brought back ' + n.back);
     if (n.already) parts.push(n.already + ' already on the list');
+    if (n.skipped) parts.push(n.skipped + ' just added with +');
     n.message = '🍳 ' + r.name + ': ' + parts.join(', ') + (n.changed.length ? '. ' + n.changed.join(', ') : '');
     return n;
   }
@@ -463,8 +495,8 @@
     return { needed, groups: groups(db, needed), checked: rows.filter(x => x.checked) };
   }
 
-  const api = { VERSION, uid, clean, norm, esc, newDb, sanitize, find, addItem, setChecked, updateItem, deleteItem, restoreItem, moveItem, dropItem, storeById, addStore, renameStore, deleteStore, restoreStore, moveStore, setTab, inTab, counts, hints, applyHint, catById, addCat, renameCat, deleteCat, restoreCat, moveCat, moveCatTo, groups, matches, view,
-    recipeById, cleanIngs, addRecipe, updateRecipe, deleteRecipe, restoreRecipe, moveRecipeTo, moveRecipe, recipeStatus, mergeQty, addAll, readTracker, importPlan, applyImport, makeBackup, readBackup };
+  const api = { VERSION, uid, clean, norm, esc, newDb, sanitize, find, addItem, setChecked, UNDO_MS, toggleChecked, updateItem, deleteItem, restoreItem, moveItem, dropItem, storeById, addStore, renameStore, deleteStore, restoreStore, moveStore, setTab, inTab, counts, hints, applyHint, catById, addCat, renameCat, deleteCat, restoreCat, moveCat, moveCatTo, groups, matches, view,
+    recipeById, cleanIngs, addRecipe, updateRecipe, deleteRecipe, restoreRecipe, moveRecipeTo, moveRecipe, recipeStatus, mergeQty, addOne, addAll, readTracker, importPlan, applyImport, makeBackup, readBackup };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.BasketCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);
