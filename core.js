@@ -89,10 +89,15 @@
   // puts it back. `last` is what the previous tick remembered (kept by the screen, not saved); returns the new one.
   function toggleChecked(db, id, last, now) {
     const it = find(db, id); if (!it) return { changed: false, last };
-    const was = { id, qty: it.qty, at: now };
+    const was = { id, qty: it.qty, index: indexOf(db, id), at: now };
     if (!setChecked(db, id, !it.checked)) return { changed: false, last };
     if (it.checked) return { changed: true, last: was };
-    if (last && last.id === id && now - last.at < UNDO_MS && !it.qty) it.qty = last.qty;
+    // a mis-tap undone in time: exactly as it was, qty and place in the list included. Any later way back
+    // (a late untick, a hint, re-adding it) finds the qty already cleared by the tick.
+    if (last && last.id === id && now - last.at < UNDO_MS && !it.qty) {
+      it.qty = last.qty;
+      db.items.splice(indexOf(db, id), 1); db.items.splice(Math.min(last.index, db.items.length), 0, it);
+    }
     return { changed: true, last: null };
   }
 
@@ -393,16 +398,16 @@
     if (q !== it.qty) { n.changed.unshift(it.name + ' ' + (it.qty || 'no qty') + ' → ' + q); it.qty = q; }
     return 'already';
   }
-  // Build 4: the "+" on one ingredient line. Same rules as Add all for that one line. A line already in the
-  // list in this tab ("in") is left alone, so a second tap never adds it twice or doubles its qty.
+  // Build 4: the "+" on one ingredient line does exactly what Add all does for that one line, including a line
+  // already on the list here: its qty is raised by the same rules (release 39 fix; 38 left such a line alone).
   function addOne(db, id, i, tab) {
     const r = recipeById(db, id), g = r && r.ings[+i]; if (!g) return null;
-    const st = recipeStatus(db, id, tab)[+i];
-    if (st && st.state === 'in') return { added: 0, back: 0, already: 1, changed: [], how: 'in', message: g.name + ' is already on the list' };
+    const st = recipeStatus(db, id, tab)[+i], wasHere = st && st.state === 'in';
     const n = { added: 0, back: 0, already: 0, changed: [] };
     n.how = addIng(db, g, tab, n);
     const it = itemForName(db, g.name), shown = (it.qty ? it.qty + ' ' : '') + it.name;
     n.message = n.how === 'added' ? '🛒 Added ' + shown : n.how === 'back' ? '🛒 Brought back ' + shown
+      : wasHere ? '🛒 ' + (n.changed.length ? n.changed.join(', ') : it.name + ' is already on the list')
       : '🛒 ' + it.name + ' added to this store' + (n.changed.length ? '. ' + n.changed.join(', ') : '');
     return n;
   }

@@ -425,9 +425,8 @@
       (s.qty ? '<span class="qty-tag">' + esc(s.qty) + '</span> ' : '') + esc(s.name) + '</span>' +
       (tagText[s.state] ? '<span class="v-tag">' + esc(tagText[s.state]) + '</span>' : '') + '</div>' +
       (s.notes ? '<div class="notes">' + esc(s.notes) + '</div>' : '') + '</div>' +
-      // Build 4: "+" adds just this line (Add all's rules); once it's in the list here it shows a muted ✓ instead
-      (s.state === 'in' ? '<button type="button" class="abtn vadd on" disabled aria-label="' + esc(s.name) + ' is on the list">✓</button>'
-        : '<button type="button" class="abtn vadd" data-vadd="' + i + '" aria-label="Add ' + esc(s.name) + ' to list' + (store ? ' at ' + esc(store.name) : '') + '">+</button>') +
+      // Build 4: "+" adds just this line by Add all's rules; on a line already on the list it raises the qty (release 39)
+      '<button type="button" class="abtn vadd" data-vadd="' + i + '" aria-label="' + (s.state === 'in' ? 'Add more ' + esc(s.name) : 'Add ' + esc(s.name) + ' to list' + (store ? ' at ' + esc(store.name) : '')) + '">+</button>' +
       '</div>').join('');
     S.viewing = id;
     openSheet('<h2>🍳 ' + esc(r.name) + '</h2><div class="vlist">' + rows + '</div>' +
@@ -717,11 +716,13 @@
       const before = JSON.stringify(S.db.items), rid = S.viewing, i = va.dataset.vadd;
       const n = C.addOne(S.db, rid, i, S.db.meta.tab); if (!n) return;
       const name = C.recipeById(S.db, rid).ings[+i].name;
-      if (n.how !== 'in') S.plusAdded.push(name); // Add all skips it for the rest of this visit
+      S.plusAdded.push(name); // Add all skips it for the rest of this visit
       commit(); viewRecipe(rid, true);
-      const h = document.querySelector('#sheet .vrow[data-i="' + i + '"] [data-vhandle]'); if (h) h.focus(); // the + is now a disabled ✓
-      if (n.how !== 'in') toast(n.message, () => {
-        S.db.items = JSON.parse(before); S.plusAdded = S.plusAdded.filter(x => x !== name); commit();
+      const h = document.querySelector('#sheet .vrow[data-i="' + i + '"] [data-vadd]'); if (h) h.focus(); // keep focus on the same +
+      toast(n.message, () => {
+        // one Undo takes back one +: drop only the last entry for this line, so earlier taps still count for Add all
+        const k = S.plusAdded.lastIndexOf(name); if (k >= 0) S.plusAdded.splice(k, 1);
+        S.db.items = JSON.parse(before); commit();
         if (S.viewing === rid && $('sheet').querySelector('[data-addall]')) viewRecipe(rid, true);
       });
       return;
